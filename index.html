@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0f1e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>ProtoDoc</title>
+<link rel="manifest" href="data:application/json,{%22name%22:%22ProtoDoc%22,%22short_name%22:%22ProtoDoc%22,%22display%22:%22standalone%22,%22background_color%22:%22%230a0f1e%22,%22theme_color%22:%22%2300d4aa%22}">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0f1e;--sur:#111827;--sur2:#1a2436;--sur3:#243047;
+  --a:#00d4aa;--a2:#0099ff;--err:#ff4757;--wrn:#ffa502;--ok:#2ed573;
+  --tx:#e8edf5;--tx2:#8a9bb5;--bd:#1e2d45;
+  --r:16px;--rs:10px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--tx);max-width:480px;margin:0 auto;overflow-x:hidden;position:relative}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 60% 40% at 85% 5%,rgba(0,153,255,.07) 0%,transparent 55%),radial-gradient(ellipse 50% 50% at 5% 85%,rgba(0,212,170,.05) 0%,transparent 55%);pointer-events:none;z-index:0}
+.app{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column}
+
+/* ── HEADER ── */
+.hdr{padding:16px 18px 12px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:rgba(10,15,30,.96);backdrop-filter:blur(24px);border-bottom:1px solid var(--bd);z-index:100;gap:8px}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:21px;letter-spacing:-.5px;white-space:nowrap}
+.logo span{color:var(--a)}
+.hbadges{display:flex;gap:6px;flex-shrink:0}
+.hbadge{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:600;color:var(--tx2);background:var(--sur2);padding:4px 9px;border-radius:20px;border:1px solid var(--bd);white-space:nowrap}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--a);animation:blink 2s infinite}
+.dot.off{background:var(--wrn);animation:none}
+.dot.ok{background:var(--ok)}
+.dot.nc{background:var(--bd);animation:none}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ── TABS ── */
+.tabs{display:flex;border-bottom:1px solid var(--bd);background:rgba(10,15,30,.75);flex-shrink:0}
+.tab{flex:1;padding:10px 2px 9px;text-align:center;font-size:11px;font-weight:500;color:var(--tx2);cursor:pointer;border-bottom:2px solid transparent;transition:all .18s;position:relative}
+.tab.active{color:var(--a);border-bottom-color:var(--a);font-weight:600}
+.tab-badge{position:absolute;top:6px;right:50%;transform:translateX(12px);background:var(--wrn);color:#000;font-size:9px;font-weight:700;padding:1px 5px;border-radius:8px;min-width:16px;text-align:center;display:none}
+.tab-badge.show{display:block}
+
+/* ── PAGES ── */
+.page{display:none;flex:1;overflow-y:auto;padding:18px}
+.page.active{display:block}
+
+/* ── STATS ── */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+.sc{background:var(--sur);border:1px solid var(--bd);border-radius:var(--r);padding:15px;position:relative;overflow:hidden}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--a),var(--a2))}
+.sn{font-family:'Syne',sans-serif;font-size:30px;font-weight:800;line-height:1;margin-bottom:3px}
+.sl{font-size:11px;color:var(--tx2)}
+
+/* ── SECTION TITLE ── */
+.ptitle{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.ptitle small{font-size:11px;font-weight:400;color:var(--tx2);font-family:'DM Sans',sans-serif}
+
+/* ── PROTOCOL CARD ── */
+.pcard{background:var(--sur);border:1px solid var(--bd);border-radius:var(--r);padding:15px;margin-bottom:9px;cursor:pointer;transition:border-color .18s,box-shadow .18s;position:relative;overflow:hidden}
+.pcard:active{border-color:var(--a);box-shadow:0 0 20px rgba(0,212,170,.15)}
+.pcard.card-pending{border-left:3px solid var(--wrn)}
+.pcard.card-delivered{border-left:3px solid var(--ok)}
+.ptop{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.pnum{font-size:10px;font-weight:700;color:var(--a);letter-spacing:1px;text-transform:uppercase;margin-bottom:3px;font-family:'Syne',sans-serif}
+.pname{font-weight:600;font-size:14px;margin-bottom:2px}
+.pdocn{font-size:12px;color:var(--tx2)}
+.pbadges{display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex-shrink:0}
+.pb{display:flex;align-items:center;gap:3px;padding:3px 8px;border-radius:20px;font-size:10px;font-weight:700;white-space:nowrap}
+.pb-pend{background:rgba(255,165,2,.18);color:var(--wrn)}
+.pb-deliv{background:rgba(46,213,115,.15);color:var(--ok)}
+.pb-sig{background:rgba(0,212,170,.14);color:var(--a)}
+.pb-photo{background:rgba(0,153,255,.14);color:var(--a2)}
+.pb-sync{background:rgba(46,213,115,.12);color:var(--ok)}
+.pb-nosync{background:rgba(255,165,2,.12);color:var(--wrn)}
+.pfoot{display:flex;align-items:center;justify-content:space-between;margin-top:9px;padding-top:9px;border-top:1px solid var(--bd);font-size:11px;color:var(--tx2)}
+
+/* ── FAB ── */
+.fab{position:fixed;bottom:24px;right:18px;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--a),var(--a2));border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(0,212,170,.45);z-index:200;font-size:26px;color:#fff;transition:transform .15s}
+.fab:active{transform:scale(.91)}
+
+/* ── MODAL OVERLAY ── */
+.ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);backdrop-filter:blur(8px);z-index:300;align-items:flex-end}
+.ov.open{display:flex}
+.modal{background:var(--sur);border:1px solid var(--bd);border-radius:24px 24px 0 0;padding:22px 18px 38px;width:100%;max-height:94vh;overflow-y:auto;animation:up .28s cubic-bezier(.2,.7,0,1.15)}
+@keyframes up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.mhandle{width:38px;height:4px;background:var(--bd);border-radius:4px;margin:0 auto 18px}
+.mtitle{font-family:'Syne',sans-serif;font-size:19px;font-weight:800;margin-bottom:18px;display:flex;align-items:center;gap:8px}
+
+/* ── FORM ── */
+.fg{margin-bottom:14px}
+.fl{display:block;font-size:10px;font-weight:700;color:var(--tx2);text-transform:uppercase;letter-spacing:.9px;margin-bottom:7px}
+.fi{width:100%;background:var(--sur2);border:1.5px solid var(--bd);border-radius:var(--rs);padding:11px 13px;color:var(--tx);font-family:'DM Sans',sans-serif;font-size:15px;outline:none;transition:border-color .18s;-webkit-appearance:none}
+.fi:focus{border-color:var(--a)}
+.fi::placeholder{color:var(--tx2)}
+textarea.fi{resize:none;height:70px;line-height:1.5}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* ── DELIVERY MODE SELECTOR ── */
+.dmode{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.dmode-btn{padding:13px 10px;border-radius:var(--rs);border:1.5px solid var(--bd);text-align:center;cursor:pointer;transition:all .18s;color:var(--tx2);background:var(--sur2)}
+.dmode-btn .dei{font-size:24px;display:block;margin-bottom:5px}
+.dmode-btn .dlbl{font-size:12px;font-weight:600;display:block;margin-bottom:2px}
+.dmode-btn .dsub{font-size:10px;color:var(--tx2);display:block}
+.dmode-btn.active{border-color:var(--a);color:var(--a);background:rgba(0,212,170,.08)}
+.dmode-btn.active .dsub{color:rgba(0,212,170,.7)}
+
+/* ── EVIDENCE TABS ── */
+.etabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.etab{padding:11px;border-radius:var(--rs);border:1.5px solid var(--bd);text-align:center;cursor:pointer;transition:all .18s;font-size:12px;color:var(--tx2);background:var(--sur2)}
+.etab .ei{font-size:20px;display:block;margin-bottom:3px}
+.etab.active{border-color:var(--a);color:var(--a);background:rgba(0,212,170,.08)}
+
+/* ── SIGNATURE ── */
+.sigwrap{background:#fff;border:2px dashed #ccc;border-radius:var(--rs);overflow:hidden;position:relative}
+.sigwrap canvas{display:block;width:100%;height:150px;cursor:crosshair;touch-action:none}
+.sigph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#bbb;font-size:13px;pointer-events:none;transition:opacity .18s}
+.rowbtn{display:flex;gap:8px;margin-top:8px}
+
+/* ── PHOTO ── */
+.photowrap{background:var(--sur2);border:2px dashed var(--bd);border-radius:var(--rs);overflow:hidden;min-height:130px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:border-color .18s}
+.photowrap:active{border-color:var(--a2)}
+.photowrap img{width:100%;height:150px;object-fit:cover;display:none}
+.photoph{display:flex;flex-direction:column;align-items:center;gap:7px;color:var(--tx2);font-size:13px;padding:18px;text-align:center}
+.photoph .ei{font-size:30px;opacity:.5}
+input[type=file]{display:none}
+
+/* ── BUTTONS ── */
+.btn{padding:10px 15px;border-radius:var(--rs);border:none;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all .18s;display:inline-flex;align-items:center;gap:6px}
+.btn-g{background:var(--sur3);color:var(--tx2);border:1px solid var(--bd)}
+.btn-d{background:rgba(255,71,87,.14);color:var(--err);border:1px solid rgba(255,71,87,.3)}
+.btn-ok{background:rgba(46,213,115,.14);color:var(--ok);border:1px solid rgba(46,213,115,.3)}
+.btn-p{background:linear-gradient(135deg,var(--a),var(--a2));color:#fff;font-weight:700;width:100%;justify-content:center;padding:14px;font-size:15px;border-radius:var(--rs);margin-top:8px;border:none;cursor:pointer;transition:opacity .18s;display:flex;align-items:center;gap:8px}
+.btn-p:disabled{opacity:.4;cursor:not-allowed}
+.btn-w{background:rgba(255,165,2,.14);color:var(--wrn);border:1px solid rgba(255,165,2,.3);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;border-radius:var(--rs);padding:10px 15px;display:inline-flex;align-items:center;gap:6px;transition:all .18s}
+
+/* ── CONFIRM DELIVERY MODAL ── */
+.confirm-banner{background:rgba(255,165,2,.1);border:1px solid rgba(255,165,2,.35);border-radius:var(--rs);padding:12px 14px;margin-bottom:16px;font-size:13px;color:var(--wrn);display:flex;align-items:center;gap:10px}
+.confirm-banner .ei{font-size:22px;flex-shrink:0}
+
+/* ── DETAIL ── */
+.dheader{background:linear-gradient(135deg,var(--sur2),var(--sur3));border:1px solid var(--bd);border-radius:var(--r);padding:18px;margin-bottom:14px;position:relative;overflow:hidden}
+.dheader::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,var(--a),transparent)}
+.dnum{font-size:10px;font-weight:700;color:var(--a);letter-spacing:2px;margin-bottom:7px;font-family:'Syne',sans-serif;text-transform:uppercase}
+.dname{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;margin-bottom:3px}
+.irow{display:flex;align-items:flex-start;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--bd);font-size:13px;gap:12px}
+.irow:last-child{border-bottom:none}
+.ik{color:var(--tx2);font-size:11px;flex-shrink:0;padding-top:1px}
+.iv{font-weight:500;text-align:right;word-break:break-all;font-size:13px}
+.eimg{width:100%;border-radius:var(--rs);border:1px solid var(--bd);margin-top:9px}
+.sigimg{width:100%;background:#fff;border-radius:var(--rs);border:1px solid var(--bd);margin-top:9px;display:block}
+.backbtn{display:flex;align-items:center;gap:6px;color:var(--a);font-size:14px;font-weight:600;cursor:pointer;margin-bottom:14px;padding:4px 0}
+
+/* ── SEARCH ── */
+.swrap{position:relative;margin-bottom:14px}
+.swrap input{padding-left:36px}
+.sicon{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--tx2);font-size:14px;pointer-events:none}
+
+/* ── FILTER CHIPS ── */
+.chips{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--bd);color:var(--tx2);background:var(--sur2);white-space:nowrap;transition:all .18s}
+.chip.active{background:var(--a);color:#000;border-color:var(--a)}
+
+/* ── QUEUE CARD ── */
+.qcard{background:rgba(255,165,2,.07);border:1px solid rgba(255,165,2,.28);border-radius:var(--rs);padding:11px 13px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.qname{font-weight:600;font-size:13px;margin-bottom:2px}
+.qtime{font-size:11px;color:var(--wrn)}
+.syncbtn{background:var(--wrn);color:#000;font-size:11px;font-weight:700;padding:6px 11px;border-radius:6px;border:none;cursor:pointer;white-space:nowrap;flex-shrink:0}
+
+/* ── EMPTY ── */
+.empty{text-align:center;padding:36px 18px;color:var(--tx2)}
+.empty .ei{font-size:44px;opacity:.35;display:block;margin-bottom:11px}
+.empty p{font-size:13px;line-height:1.6}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%) translateY(14px);font-weight:600;font-size:13px;padding:11px 20px;border-radius:28px;opacity:0;transition:all .28s;z-index:999;pointer-events:none;background:var(--a);color:#000;max-width:88vw;text-align:center;line-height:1.4}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.err{background:var(--err);color:#fff}
+.toast.wrn{background:var(--wrn);color:#000}
+
+/* ── LOADING ── */
+.spinov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.68);backdrop-filter:blur(5px);z-index:400;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+.spinov.show{display:flex}
+.spinner{width:46px;height:46px;border:3px solid var(--bd);border-top-color:var(--a);border-radius:50%;animation:spin .75s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spintxt{font-size:13px;color:var(--tx2);text-align:center;max-width:240px;line-height:1.5}
+
+/* ── CONFIG ── */
+.csec{background:var(--sur);border:1px solid var(--bd);border-radius:var(--r);padding:15px;margin-bottom:14px}
+.cstitle{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;color:var(--a);text-transform:uppercase;letter-spacing:1px;margin-bottom:13px}
+.connbox{display:flex;align-items:center;gap:11px;padding:11px;background:var(--sur2);border-radius:var(--rs);margin-bottom:11px;border:1px solid var(--bd)}
+.cdot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+.clbl{font-size:12px;font-weight:600;margin-bottom:2px}
+.csub{font-size:11px;color:var(--tx2);word-break:break-all}
+.errbox{background:rgba(255,71,87,.1);border:1px solid rgba(255,71,87,.3);border-radius:var(--rs);padding:11px 13px;font-size:12px;color:var(--err);margin-top:9px;display:none;line-height:1.6;white-space:pre-line}
+
+/* ── DELIVERY STATUS SECTION IN DETAIL ── */
+.deliv-status{border-radius:var(--rs);padding:14px;margin-bottom:14px;border:1px solid}
+.deliv-status.pending{background:rgba(255,165,2,.08);border-color:rgba(255,165,2,.35)}
+.deliv-status.delivered{background:rgba(46,213,115,.08);border-color:rgba(46,213,115,.3)}
+.deliv-status-title{font-weight:700;font-size:14px;margin-bottom:4px;display:flex;align-items:center;gap:7px}
+.deliv-status-sub{font-size:12px;color:var(--tx2)}
+
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bd);border-radius:3px}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="logo">Proto<span>Doc</span></div>
+  <div class="hbadges">
+    <div class="hbadge"><div class="dot nc" id="sheetsDot"></div><span id="sheetsLbl">Sheets</span></div>
+    <div class="hbadge"><div class="dot" id="netDot"></div><span id="netLbl">Online</span></div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="showPage('home')">🏠 Início</div>
+  <div class="tab" onclick="showPage('list')">📋 Todos<span class="tab-badge" id="tbPend"></span></div>
+  <div class="tab" onclick="showPage('pending-deliv')">🚚 Pendentes<span class="tab-badge" id="tbQueue"></span></div>
+  <div class="tab" onclick="showPage('config')">⚙️ Config</div>
+</div>
+
+<!-- HOME -->
+<div class="page active" id="page-home">
+  <div class="stats">
+    <div class="sc"><div class="sn" id="stTotal">0</div><div class="sl">Total</div></div>
+    <div class="sc"><div class="sn" id="stToday">0</div><div class="sl">Hoje</div></div>
+    <div class="sc"><div class="sn" id="stPendDeliv" style="color:var(--wrn)">0</div><div class="sl" style="color:var(--wrn)">A Entregar</div></div>
+    <div class="sc"><div class="sn" id="stDelivered" style="color:var(--ok)">0</div><div class="sl" style="color:var(--ok)">Entregues</div></div>
+  </div>
+  <div class="ptitle">Últimas Atividades</div>
+  <div id="homeList"></div>
+</div>
+
+<!-- ALL PROTOCOLS -->
+<div class="page" id="page-list">
+  <div class="ptitle">Todos os Protocolos <small id="totalCount">0</small></div>
+  <div class="swrap">
+    <span class="sicon">🔍</span>
+    <input class="fi" id="searchInput" placeholder="Nome, documento, número..." oninput="renderList()">
+  </div>
+  <div class="chips">
+    <div class="chip active" onclick="setFilter('all',this)">Todos</div>
+    <div class="chip" onclick="setFilter('pending-deliv',this)">⏳ A Entregar</div>
+    <div class="chip" onclick="setFilter('delivered',this)">✅ Entregues</div>
+    <div class="chip" onclick="setFilter('no-sync',this)">☁️ Não Sincronizados</div>
+  </div>
+  <div id="fullList"></div>
+</div>
+
+<!-- PENDING DELIVERY -->
+<div class="page" id="page-pending-deliv">
+  <div class="ptitle">Aguardando Entrega</div>
+  <p style="font-size:12px;color:var(--tx2);margin-bottom:14px">Protocolos registrados que ainda não tiveram a entrega confirmada com assinatura ou foto.</p>
+  <div id="pendDelivList"></div>
+</div>
+
+<!-- CONFIG -->
+<div class="page" id="page-config">
+  <div class="ptitle">Configurações</div>
+
+  <div class="csec">
+    <div class="cstitle">☁️ Google Sheets</div>
+    <div class="connbox">
+      <div class="cdot" id="connDot" style="background:var(--bd)"></div>
+      <div><div class="clbl" id="connLbl">Não configurado</div><div class="csub" id="connSub">Cole a URL do Apps Script abaixo</div></div>
+    </div>
+    <div class="fg">
+      <label class="fl">URL do Google Apps Script</label>
+      <input class="fi" id="cfgUrl" placeholder="https://script.google.com/macros/s/.../exec" oninput="saveConfig()">
+    </div>
+    <button class="btn btn-g" onclick="testConn()" style="width:100%;justify-content:center">🔗 Testar Conexão</button>
+    <div class="errbox" id="errBox"></div>
+  </div>
+
+  <div class="csec">
+    <div class="cstitle">🏢 Identificação</div>
+    <div class="fg"><label class="fl">Nome / Empresa</label><input class="fi" id="cfgCompany" placeholder="Ex: Cartório Central" oninput="saveConfig()"></div>
+    <div class="fg"><label class="fl">Prefixo do Protocolo</label><input class="fi" id="cfgPrefix" placeholder="Ex: PROT-" oninput="saveConfig()"></div>
+    <div class="fg">
+      <label class="fl">Evidência Padrão</label>
+      <select class="fi" id="cfgEvidence" onchange="saveConfig()">
+        <option value="signature">Assinatura Digital</option>
+        <option value="photo">Foto da Entrega</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="csec">
+    <div class="cstitle">💾 Dados</div>
+    <button class="btn btn-g" onclick="exportCSV()" style="width:100%;justify-content:center;margin-bottom:9px">📥 Exportar CSV</button>
+    <button class="btn btn-d" onclick="clearData()" style="width:100%;justify-content:center">🗑️ Limpar Dados Locais</button>
+  </div>
+
+  <div style="text-align:center;color:var(--tx2);font-size:11px;padding:6px 0 20px">ProtoDoc v3.0 · Offline-first + Google Sheets</div>
+</div>
+
+<!-- DETAIL (fixed overlay) -->
+<div class="page" id="page-detail" style="display:none;position:fixed;inset:0;overflow-y:auto;z-index:150;background:var(--bg);padding-bottom:40px">
+  <div class="backbtn" onclick="closeDetail()">← Voltar</div>
+  <div id="detailContent"></div>
+</div>
+
+</div><!-- /app -->
+
+<!-- FAB -->
+<button class="fab" onclick="openModal('new')" id="fabBtn">+</button>
+
+<!-- ═══════════════════════════════════
+     MODAL: NOVO PROTOCOLO
+════════════════════════════════════ -->
+<div class="ov" id="ovNew" onclick="closeOv('ovNew',event)">
+  <div class="modal">
+    <div class="mhandle"></div>
+    <div class="mtitle">📄 Novo Protocolo</div>
+
+    <!-- MODO DE ENTREGA -->
+    <div class="fl" style="margin-bottom:9px">Quando será entregue?</div>
+    <div class="dmode" style="margin-bottom:16px">
+      <div class="dmode-btn active" id="dmNow" onclick="setDelivMode('now')">
+        <span class="dei">⚡</span>
+        <span class="dlbl">Entregar Agora</span>
+        <span class="dsub">Coleta assinatura/foto na hora</span>
+      </div>
+      <div class="dmode-btn" id="dmLater" onclick="setDelivMode('later')">
+        <span class="dei">📦</span>
+        <span class="dlbl">Entregar Depois</span>
+        <span class="dsub">Registra e entrega depois</span>
+      </div>
+    </div>
+
+    <div class="frow">
+      <div class="fg"><label class="fl">Destinatário *</label><input class="fi" id="fName" placeholder="Nome completo"></div>
+      <div class="fg"><label class="fl">CPF / RG</label><input class="fi" id="fDoc" placeholder="Documento"></div>
+    </div>
+    <div class="fg"><label class="fl">Documento(s) *</label><input class="fi" id="fDocName" placeholder="Ex: Escritura, Contrato..."></div>
+    <div class="frow">
+      <div class="fg">
+        <label class="fl">Categoria</label>
+        <select class="fi" id="fType">
+          <option>Jurídico</option><option>Financeiro</option>
+          <option>Administrativo</option><option>Pessoal</option><option>Outro</option>
+        </select>
+      </div>
+      <div class="fg"><label class="fl">Volumes</label><input class="fi" id="fQty" type="number" value="1" min="1"></div>
+    </div>
+    <div class="fg"><label class="fl">Observações</label><input class="fi" id="fObs" placeholder="Opcional"></div>
+
+    <!-- EVIDÊNCIA (só mostra se "Agora") -->
+    <div id="evidSection">
+      <div class="fl" style="margin-bottom:9px">Evidência de Entrega</div>
+      <div class="etabs">
+        <div class="etab active" id="etSig" onclick="setEv('signature')"><span class="ei">✍️</span>Assinatura</div>
+        <div class="etab" id="etPhoto" onclick="setEv('photo')"><span class="ei">📷</span>Foto</div>
+      </div>
+      <div id="sigSec" class="fg">
+        <div class="sigwrap">
+          <canvas id="sigCanvas" width="800" height="280"></canvas>
+          <div class="sigph" id="sigPh">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="1.5"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+            Assine aqui com o dedo
+          </div>
+        </div>
+        <div class="rowbtn"><button class="btn btn-g" onclick="clearSig()">🗑️ Limpar</button></div>
+      </div>
+      <div id="photoSec" class="fg" style="display:none">
+        <div class="photowrap" onclick="document.getElementById('photoIn').click()">
+          <div class="photoph" id="photoPh"><span class="ei">📷</span>Toque para foto ou galeria</div>
+          <img id="photoPreview" alt="">
+        </div>
+        <input type="file" id="photoIn" accept="image/*" capture="environment" onchange="handlePhoto(event)">
+        <div class="rowbtn" style="margin-top:8px"><button class="btn btn-g" onclick="clearPhoto()">🗑️ Remover</button></div>
+      </div>
+    </div>
+
+    <button class="btn-p" onclick="saveProto()" id="saveBtn">✅ Registrar Protocolo</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     MODAL: CONFIRMAR ENTREGA
+════════════════════════════════════ -->
+<div class="ov" id="ovConfirm" onclick="closeOv('ovConfirm',event)">
+  <div class="modal">
+    <div class="mhandle"></div>
+    <div class="mtitle">🚚 Confirmar Entrega</div>
+
+    <div class="confirm-banner">
+      <span class="ei">📦</span>
+      <div>
+        <div style="font-weight:700;margin-bottom:2px" id="confirmTitle">Protocolo</div>
+        <div style="font-size:12px" id="confirmSub">Colete a assinatura ou foto do destinatário</div>
+      </div>
+    </div>
+
+    <div class="fl" style="margin-bottom:9px">Evidência de Recebimento</div>
+    <div class="etabs">
+      <div class="etab active" id="cetSig" onclick="setConfirmEv('signature')"><span class="ei">✍️</span>Assinatura</div>
+      <div class="etab" id="cetPhoto" onclick="setConfirmEv('photo')"><span class="ei">📷</span>Foto</div>
+    </div>
+    <div id="csigSec" class="fg">
+      <div class="sigwrap">
+        <canvas id="csigCanvas" width="800" height="280"></canvas>
+        <div class="sigph" id="csigPh">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="1.5"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+          Assine aqui com o dedo
+        </div>
+      </div>
+      <div class="rowbtn"><button class="btn btn-g" onclick="clearCSig()">🗑️ Limpar</button></div>
+    </div>
+    <div id="cphotoSec" class="fg" style="display:none">
+      <div class="photowrap" onclick="document.getElementById('cphotoIn').click()">
+        <div class="photoph" id="cphotoPh"><span class="ei">📷</span>Toque para foto ou galeria</div>
+        <img id="cphotoPreview" alt="">
+      </div>
+      <input type="file" id="cphotoIn" accept="image/*" capture="environment" onchange="handleCPhoto(event)">
+      <div class="rowbtn" style="margin-top:8px"><button class="btn btn-g" onclick="clearCPhoto()">🗑️ Remover</button></div>
+    </div>
+
+    <div class="fg">
+      <label class="fl">Observação da Entrega</label>
+      <input class="fi" id="fDelivObs" placeholder="Opcional">
+    </div>
+
+    <button class="btn-p" onclick="confirmDelivery()" id="confirmBtn">✅ Confirmar Entrega</button>
+  </div>
+</div>
+
+<!-- LOADING -->
+<div class="spinov" id="spinOv"><div class="spinner"></div><div class="spintxt" id="spinTxt">Aguarde...</div></div>
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+var protos = JSON.parse(localStorage.getItem('protos') || '[]');
+var cfg    = JSON.parse(localStorage.getItem('cfg')    || '{}');
+var queue  = JSON.parse(localStorage.getItem('queue')  || '[]');
+
+// form state
+var delivMode = 'now';       // 'now' | 'later'
+var evMode    = 'signature'; // 'signature' | 'photo'
+var cEvMode   = 'signature'; // confirm modal
+var hasSig    = false, cHasSig = false;
+var photoData = null, cPhotoData = null;
+var confirmId = null; // id do proto que está sendo confirmado
+var listFilter = 'all';
+
+// sig pad state
+var drawing = false, lx = 0, ly = 0;
+var cDrawing = false, clx = 0, cly = 0;
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+function init() {
+  loadCfg();
+  initSigPad('sigCanvas', false);
+  initSigPad('csigCanvas', true);
+  renderAll();
+  checkNet();
+  updateSheetsUI();
+  window.addEventListener('online', function(){ checkNet(); if (queue.length && cfg.url) syncAll(true); });
+  window.addEventListener('offline', checkNet);
+}
+
+// ══════════════════════════════════════════
+// NETWORK
+// ══════════════════════════════════════════
+function checkNet() {
+  var on = navigator.onLine;
+  document.getElementById('netDot').className = 'dot' + (on ? '' : ' off');
+  document.getElementById('netLbl').textContent = on ? 'Online' : 'Offline';
+}
+
+function updateSheetsUI() {
+  var ok = !!(cfg.url && cfg.url.indexOf('script.google.com') > -1);
+  document.getElementById('sheetsDot').className = 'dot ' + (ok ? 'ok' : 'nc');
+  document.getElementById('sheetsLbl').textContent = ok ? 'Sheets ✓' : 'Sheets';
+  document.getElementById('connDot').style.background = ok ? 'var(--ok)' : 'var(--bd)';
+  document.getElementById('connLbl').textContent = ok ? '✅ Conectado ao Google Sheets' : 'Não configurado';
+  document.getElementById('connSub').textContent  = ok ? cfg.url.replace('https://','').substring(0,50)+'...' : 'Cole a URL do Apps Script abaixo';
+}
+
+// ══════════════════════════════════════════
+// PAGES / TABS
+// ══════════════════════════════════════════
+function showPage(name) {
+  document.querySelectorAll('.tab').forEach(function(t,i){
+    t.className = 'tab' + (['home','list','pending-deliv','config'][i]===name?' active':'');
+  });
+  document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('active'); p.style.display=''; });
+  var el = document.getElementById('page-'+name);
+  if (el) { el.classList.add('active'); el.style.display='block'; }
+  document.getElementById('page-detail').style.display = 'none';
+  document.getElementById('fabBtn').style.display = name==='config' ? 'none' : 'flex';
+  if (name==='list')         renderList();
+  if (name==='pending-deliv') renderPendDeliv();
+  if (name==='home')          renderHome();
+}
+
+// ══════════════════════════════════════════
+// SIGNATURE PAD (reutilizável)
+// ══════════════════════════════════════════
+function initSigPad(canvasId, isConfirm) {
+  var c = document.getElementById(canvasId);
+  var ctx = c.getContext('2d');
+  var phId = isConfirm ? 'csigPh' : 'sigPh';
+
+  function pos(e) {
+    var r = c.getBoundingClientRect();
+    var sx = c.width/r.width, sy = c.height/r.height;
+    var s = e.touches ? e.touches[0] : e;
+    return { x:(s.clientX-r.left)*sx, y:(s.clientY-r.top)*sy };
+  }
+  function start(e) {
+    e.preventDefault();
+    if (isConfirm) { cDrawing=true; var p=pos(e); clx=p.x; cly=p.y; ctx.beginPath(); ctx.moveTo(clx,cly); cHasSig=true; }
+    else           { drawing=true;  var p=pos(e); lx=p.x;  ly=p.y;  ctx.beginPath(); ctx.moveTo(lx,ly);   hasSig=true; }
+    document.getElementById(phId).style.opacity='0';
+  }
+  function move(e) {
+    var active = isConfirm ? cDrawing : drawing;
+    if (!active) return; e.preventDefault();
+    var p = pos(e);
+    ctx.lineWidth=3; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.strokeStyle='#000';
+    ctx.lineTo(p.x,p.y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(p.x,p.y);
+    if (isConfirm) { clx=p.x; cly=p.y; } else { lx=p.x; ly=p.y; }
+  }
+  function stop() { if(isConfirm) cDrawing=false; else drawing=false; }
+
+  c.addEventListener('mousedown',start); c.addEventListener('mousemove',move); c.addEventListener('mouseup',stop);
+  c.addEventListener('touchstart',start,{passive:false}); c.addEventListener('touchmove',move,{passive:false}); c.addEventListener('touchend',stop);
+}
+
+function clearSig()  { var c=document.getElementById('sigCanvas');  c.getContext('2d').clearRect(0,0,c.width,c.height); document.getElementById('sigPh').style.opacity='1';  hasSig=false; }
+function clearCSig() { var c=document.getElementById('csigCanvas'); c.getContext('2d').clearRect(0,0,c.width,c.height); document.getElementById('csigPh').style.opacity='1'; cHasSig=false; }
+function getSig()    { return hasSig  ? document.getElementById('sigCanvas').toDataURL('image/png')  : null; }
+function getCSig()   { return cHasSig ? document.getElementById('csigCanvas').toDataURL('image/png') : null; }
+
+// ══════════════════════════════════════════
+// PHOTO
+// ══════════════════════════════════════════
+function resizePhoto(file, cb) {
+  var reader = new FileReader();
+  reader.onload = function(ev) {
+    var img = new Image();
+    img.onload = function() {
+      var mw=1200, mh=900, w=img.width, h=img.height;
+      if(w>mw){h=h*mw/w;w=mw;} if(h>mh){w=w*mh/h;h=mh;}
+      var cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+      cv.getContext('2d').drawImage(img,0,0,w,h);
+      cb(cv.toDataURL('image/jpeg',.82));
+    };
+    img.src=ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function handlePhoto(e) {
+  if(!e.target.files[0]) return;
+  resizePhoto(e.target.files[0], function(d){
+    photoData=d;
+    document.getElementById('photoPreview').src=d;
+    document.getElementById('photoPreview').style.display='block';
+    document.getElementById('photoPh').style.display='none';
+  });
+}
+function clearPhoto() {
+  photoData=null;
+  document.getElementById('photoPreview').style.display='none';
+  document.getElementById('photoPreview').src='';
+  document.getElementById('photoPh').style.display='flex';
+  document.getElementById('photoIn').value='';
+}
+function handleCPhoto(e) {
+  if(!e.target.files[0]) return;
+  resizePhoto(e.target.files[0], function(d){
+    cPhotoData=d;
+    document.getElementById('cphotoPreview').src=d;
+    document.getElementById('cphotoPreview').style.display='block';
+    document.getElementById('cphotoPh').style.display='none';
+  });
+}
+function clearCPhoto() {
+  cPhotoData=null;
+  document.getElementById('cphotoPreview').style.display='none';
+  document.getElementById('cphotoPreview').src='';
+  document.getElementById('cphotoPh').style.display='flex';
+  document.getElementById('cphotoIn').value='';
+}
+
+// ══════════════════════════════════════════
+// EVIDENCE / DELIVERY MODE
+// ══════════════════════════════════════════
+function setEv(m) {
+  evMode=m;
+  document.getElementById('etSig').className   = 'etab'+(m==='signature'?' active':'');
+  document.getElementById('etPhoto').className = 'etab'+(m==='photo'?' active':'');
+  document.getElementById('sigSec').style.display   = m==='signature'?'block':'none';
+  document.getElementById('photoSec').style.display = m==='photo'?'block':'none';
+}
+function setConfirmEv(m) {
+  cEvMode=m;
+  document.getElementById('cetSig').className   = 'etab'+(m==='signature'?' active':'');
+  document.getElementById('cetPhoto').className = 'etab'+(m==='photo'?' active':'');
+  document.getElementById('csigSec').style.display   = m==='signature'?'block':'none';
+  document.getElementById('cphotoSec').style.display = m==='photo'?'block':'none';
+}
+function setDelivMode(m) {
+  delivMode=m;
+  document.getElementById('dmNow').className   = 'dmode-btn'+(m==='now'?' active':'');
+  document.getElementById('dmLater').className = 'dmode-btn'+(m==='later'?' active':'');
+  document.getElementById('evidSection').style.display = m==='now'?'block':'none';
+  document.getElementById('saveBtn').textContent = m==='later' ? '📦 Registrar como Pendente' : '✅ Registrar Protocolo';
+}
+
+// ══════════════════════════════════════════
+// MODALS
+// ══════════════════════════════════════════
+function openModal(type) {
+  if (type==='new') {
+    resetNewForm();
+    document.getElementById('ovNew').classList.add('open');
+  }
+}
+function closeOv(id, e) { if (!e || e.target===document.getElementById(id)) document.getElementById(id).classList.remove('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function resetNewForm() {
+  ['fName','fDoc','fDocName','fObs'].forEach(function(id){ document.getElementById(id).value=''; });
+  document.getElementById('fQty').value='1';
+  setDelivMode('now');
+  setEv(cfg.evidence==='photo'?'photo':'signature');
+  clearSig(); clearPhoto();
+}
+function resetConfirmForm() {
+  setConfirmEv(cfg.evidence==='photo'?'photo':'signature');
+  clearCSig(); clearCPhoto();
+  document.getElementById('fDelivObs').value='';
+}
+
+// ══════════════════════════════════════════
+// GOOGLE SHEETS — envio via GET (sem CORS)
+// ══════════════════════════════════════════
+function toSheets(payload) {
+  return new Promise(function(resolve, reject) {
+    var json = encodeURIComponent(JSON.stringify(payload));
+    var url  = cfg.url + '?data=' + json;
+    var done = false;
+    var timer = setTimeout(function(){ if(!done){done=true; reject(new Error('Timeout — verifique a URL do script'));}}, 28000);
+
+    fetch(url)
+      .then(function(r){ return r.text(); })
+      .then(function(t){
+        clearTimeout(timer); done=true;
+        try { resolve(JSON.parse(t)); }
+        catch(e){ reject(new Error('Resposta inválida do servidor')); }
+      })
+      .catch(function(){
+        // fallback XHR
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', url, true);
+        xhr.timeout = 28000;
+        xhr.onload = function(){
+          clearTimeout(timer); done=true;
+          try { resolve(JSON.parse(xhr.responseText)); }
+          catch(e){ reject(new Error('Resposta inválida')); }
+        };
+        xhr.onerror  = function(){ clearTimeout(timer); done=true; reject(new Error('Erro de rede. Verifique a conexão.')); };
+        xhr.ontimeout= function(){ done=true; reject(new Error('Timeout — verifique a URL')); };
+        xhr.send();
+      });
+  });
+}
+
+async function sendProtoToSheets(p, imageData, imageType) {
+  var payload = {
+    num:p.num, name:p.name, doc:p.doc||'', docName:p.docName,
+    type:p.type, qty:p.qty, obs:p.obs||'', evidenceType:imageType||'none',
+    datetime:p.datetime, company:p.company||'',
+    delivStatus: p.delivStatus,
+    delivDatetime: p.delivDatetime||'',
+    delivObs: p.delivObs||'',
+    imageData: imageData||'', imageType: imageType||''
+  };
+  return await toSheets(payload);
+}
+
+// ══════════════════════════════════════════
+// TESTAR CONEXÃO
+// ══════════════════════════════════════════
+async function testConn() {
+  var url = document.getElementById('cfgUrl').value.trim();
+  if (!url) { showToast('Cole a URL primeiro','wrn'); return; }
+  if (url.indexOf('script.google.com')===-1) { showErr('URL inválida. Deve conter "script.google.com"'); return; }
+  hideErr(); showSpin('Testando conexão...');
+  try {
+    var r = await toSheets({test:true});
+    hideSpin();
+    if (r && r.success!==false) {
+      cfg.url=url; saveConfig(); updateSheetsUI();
+      showToast('✅ Conectado ao Google Sheets!');
+    } else {
+      showErr('Script retornou erro: '+(r.error||JSON.stringify(r)));
+    }
+  } catch(e) {
+    hideSpin();
+    showErr('Erro: '+e.message+'\n\nVerifique:\n1. URL correta\n2. Publicado como Web App\n3. Acesso: "Qualquer pessoa"');
+  }
+}
+function showErr(m){ hideSpin(); var el=document.getElementById('errBox'); el.textContent='⚠️ '+m; el.style.display='block'; }
+function hideErr(){ document.getElementById('errBox').style.display='none'; }
+
+// ══════════════════════════════════════════
+// CONFIG
+// ══════════════════════════════════════════
+function loadCfg() {
+  if(cfg.url)      document.getElementById('cfgUrl').value=cfg.url;
+  if(cfg.company)  document.getElementById('cfgCompany').value=cfg.company;
+  if(cfg.prefix)   document.getElementById('cfgPrefix').value=cfg.prefix;
+  if(cfg.evidence) document.getElementById('cfgEvidence').value=cfg.evidence;
+}
+function saveConfig() {
+  cfg.url     = document.getElementById('cfgUrl').value.trim();
+  cfg.company = document.getElementById('cfgCompany').value;
+  cfg.prefix  = document.getElementById('cfgPrefix').value;
+  cfg.evidence= document.getElementById('cfgEvidence').value;
+  localStorage.setItem('cfg', JSON.stringify(cfg));
+  updateSheetsUI();
+}
+
+// ══════════════════════════════════════════
+// GENERATE PROTOCOL NUMBER
+// ══════════════════════════════════════════
+function genNum() {
+  var pre = cfg.prefix||'PROT-';
+  var d = new Date().toLocaleDateString('pt-BR',{year:'2-digit',month:'2-digit',day:'2-digit'}).replace(/\//g,'');
+  var seq = String(protos.length+queue.length+1).padStart(4,'0');
+  return pre+d+'-'+seq;
+}
+
+// ══════════════════════════════════════════
+// SAVE NEW PROTOCOL
+// ══════════════════════════════════════════
+async function saveProto() {
+  var name    = document.getElementById('fName').value.trim();
+  var docName = document.getElementById('fDocName').value.trim();
+  if (!name)    { showToast('⚠️ Informe o destinatário','wrn'); return; }
+  if (!docName) { showToast('⚠️ Informe o documento','wrn'); return; }
+
+  var sig=null, photo=null;
+  if (delivMode==='now') {
+    sig   = evMode==='signature' ? getSig()   : null;
+    photo = evMode==='photo'     ? photoData  : null;
+    if (evMode==='signature' && !sig)   { showToast('⚠️ Assine o protocolo','wrn'); return; }
+    if (evMode==='photo'     && !photo) { showToast('⚠️ Adicione uma foto','wrn'); return; }
+  }
+
+  var now = new Date().toISOString();
+  var p = {
+    id:           Date.now(),
+    num:          genNum(),
+    name:         name,
+    docName:      docName,
+    doc:          document.getElementById('fDoc').value.trim(),
+    type:         document.getElementById('fType').value,
+    qty:          document.getElementById('fQty').value,
+    obs:          document.getElementById('fObs').value.trim(),
+    datetime:     now,
+    company:      cfg.company||'',
+    // delivery
+    delivStatus:  delivMode==='now' ? 'delivered' : 'pending',
+    delivDatetime: delivMode==='now' ? now : '',
+    delivObs:     '',
+    // evidence (só se entregue agora)
+    evidenceType: delivMode==='now' ? evMode : '',
+    signature:    sig,
+    photo:        photo,
+    // sync
+    synced:   false,
+    driveUrl: ''
+  };
+
+  document.getElementById('saveBtn').disabled=true;
+
+  if (navigator.onLine && cfg.url) {
+    showSpin('Enviando para Google Sheets...');
+    try {
+      var imgData = p.evidenceType==='signature' ? p.signature : (p.evidenceType==='photo' ? p.photo : '');
+      var res = await sendProtoToSheets(p, imgData, p.evidenceType);
+      p.synced=true; p.driveUrl=res.url||'';
+      protos.unshift(p); save();
+      hideSpin();
+      showToast(p.delivStatus==='pending' ? '📦 Protocolo '+p.num+' registrado como PENDENTE!' : '✅ '+p.num+' entregue e salvo no Sheets!');
+    } catch(err) {
+      hideSpin(); p.synced=false; queue.push(p); saveQueue();
+      showToast('📴 Falha no envio. Salvo na fila.','wrn');
+    }
+  } else if (!navigator.onLine) {
+    queue.push(p); saveQueue();
+    showToast('📴 Sem internet. Salvo na fila.');
+  } else {
+    protos.unshift(p); save();
+    showToast(p.delivStatus==='pending' ? '📦 Registrado como PENDENTE (configure Sheets)' : '💾 Salvo localmente.','wrn');
+  }
+
+  document.getElementById('saveBtn').disabled=false;
+  closeModal('ovNew');
+  renderAll();
+  updateTabBadges();
+}
+
+// ══════════════════════════════════════════
+// OPEN CONFIRM DELIVERY MODAL
+// ══════════════════════════════════════════
+function openConfirm(id) {
+  var p = protos.find(function(x){ return x.id===id; });
+  if (!p) return;
+  confirmId = id;
+  resetConfirmForm();
+  document.getElementById('confirmTitle').textContent = p.num + ' — ' + p.name;
+  document.getElementById('confirmSub').textContent   = p.docName;
+  document.getElementById('ovConfirm').classList.add('open');
+}
+
+// ══════════════════════════════════════════
+// CONFIRM DELIVERY
+// ══════════════════════════════════════════
+async function confirmDelivery() {
+  var sig   = cEvMode==='signature' ? getCSig()    : null;
+  var photo = cEvMode==='photo'     ? cPhotoData   : null;
+  if (cEvMode==='signature' && !sig)   { showToast('⚠️ Assine a confirmação','wrn'); return; }
+  if (cEvMode==='photo'     && !photo) { showToast('⚠️ Adicione uma foto','wrn'); return; }
+
+  var idx = protos.findIndex(function(x){ return x.id===confirmId; });
+  if (idx<0) { showToast('Protocolo não encontrado','err'); return; }
+
+  var p = protos[idx];
+  p.delivStatus   = 'delivered';
+  p.delivDatetime = new Date().toISOString();
+  p.delivObs      = document.getElementById('fDelivObs').value.trim();
+  p.evidenceType  = cEvMode;
+  p.signature     = sig;
+  p.photo         = photo;
+  p.synced        = false; // precisa re-sync
+
+  document.getElementById('confirmBtn').disabled=true;
+
+  if (navigator.onLine && cfg.url) {
+    showSpin('Atualizando no Google Sheets...');
+    try {
+      var imgData = cEvMode==='signature' ? sig : photo;
+      var res = await sendProtoToSheets(p, imgData, cEvMode);
+      p.synced=true; p.driveUrl=res.url||'';
+      protos[idx]=p; save();
+      hideSpin();
+      showToast('✅ Entrega de '+p.num+' confirmada e salva!');
+    } catch(err) {
+      hideSpin();
+      // salva localmente mas marca como não sincronizado
+      protos[idx]=p; save();
+      // adiciona à fila de sync
+      queue.push({_isUpdate:true, id:p.id});
+      saveQueue();
+      showToast('📴 Entrega confirmada! Sincronização pendente.','wrn');
+    }
+  } else {
+    protos[idx]=p; save();
+    showToast('📴 Entrega confirmada offline. Sincronizará depois.');
+  }
+
+  document.getElementById('confirmBtn').disabled=false;
+  closeModal('ovConfirm');
+  renderAll();
+  updateTabBadges();
+  closeDetail(); // fecha detalhe se aberto
+}
+
+// ══════════════════════════════════════════
+// SYNC QUEUE
+// ══════════════════════════════════════════
+async function syncAll(silent) {
+  if (!navigator.onLine){ if(!silent) showToast('Sem conexão','wrn'); return; }
+  if (!cfg.url){ if(!silent) showToast('Configure o Sheets primeiro','wrn'); showPage('config'); return; }
+  if (!queue.length){ if(!silent) showToast('Nada para sincronizar ✓'); return; }
+
+  showSpin('Sincronizando '+queue.length+' item(s)...');
+  var ok=0, fail=0, rem=[];
+
+  for (var i=0; i<queue.length; i++) {
+    var item = queue[i];
+    try {
+      var p;
+      if (item._isUpdate) {
+        // é uma atualização de entrega
+        p = protos.find(function(x){ return x.id===item.id; });
+        if (!p) { ok++; continue; }
+      } else {
+        p = item;
+      }
+      var imgData = p.evidenceType==='signature' ? p.signature : (p.evidenceType==='photo' ? p.photo : '');
+      var res = await sendProtoToSheets(p, imgData, p.evidenceType||'');
+      if (!item._isUpdate) {
+        p.synced=true; p.driveUrl=res.url||'';
+        protos.unshift(p);
+      } else {
+        var idx2 = protos.findIndex(function(x){ return x.id===p.id; });
+        if(idx2>-1){ protos[idx2].synced=true; protos[idx2].driveUrl=res.url||''; }
+      }
+      ok++;
+    } catch(e) { rem.push(item); fail++; }
+  }
+
+  queue=rem; save(); saveQueue(); hideSpin();
+  if (!fail) showToast('✅ '+ok+' item(s) sincronizado(s)!');
+  else       showToast('⚠️ '+ok+' ok, '+fail+' com erro','wrn');
+  renderAll(); updateTabBadges();
+}
+
+// ══════════════════════════════════════════
+// PERSIST
+// ══════════════════════════════════════════
+function save()      { localStorage.setItem('protos', JSON.stringify(protos)); }
+function saveQueue() { localStorage.setItem('queue',  JSON.stringify(queue));  }
+
+// ══════════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════════
+function renderAll() { renderHome(); renderList(); renderPendDeliv(); updateTabBadges(); }
+
+function updateTabBadges() {
+  var pend = protos.filter(function(p){ return p.delivStatus==='pending'; }).length;
+  var qlen = queue.length;
+  var tb = document.getElementById('tbPend');
+  var tq = document.getElementById('tbQueue');
+  tb.textContent=pend; tb.className='tab-badge'+(pend>0?' show':'');
+  tq.textContent=qlen; tq.className='tab-badge'+(qlen>0?' show':'');
+}
+
+function renderHome() {
+  var today = new Date().toDateString();
+  document.getElementById('stTotal').textContent     = protos.length;
+  document.getElementById('stToday').textContent     = protos.filter(function(p){ return new Date(p.datetime).toDateString()===today; }).length;
+  document.getElementById('stPendDeliv').textContent = protos.filter(function(p){ return p.delivStatus==='pending'; }).length;
+  document.getElementById('stDelivered').textContent = protos.filter(function(p){ return p.delivStatus==='delivered'; }).length;
+  var recent = protos.slice(0,6);
+  document.getElementById('homeList').innerHTML = recent.length
+    ? recent.map(card).join('')
+    : '<div class="empty"><span class="ei">📋</span><p>Nenhum protocolo ainda.<br>Toque em + para registrar.</p></div>';
+}
+
+var listFilter = 'all';
+function setFilter(f, el) {
+  listFilter=f;
+  document.querySelectorAll('.chip').forEach(function(c){ c.className='chip'; });
+  el.className='chip active';
+  renderList();
+}
+
+function renderList() {
+  var q = (document.getElementById('searchInput')||{value:''}).value.toLowerCase();
+  var f = protos.filter(function(p){
+    var matchSearch = !q || p.name.toLowerCase().includes(q)||p.docName.toLowerCase().includes(q)||p.num.toLowerCase().includes(q)||(p.doc||'').toLowerCase().includes(q);
+    var matchFilter = listFilter==='all' ||
+      (listFilter==='pending-deliv' && p.delivStatus==='pending') ||
+      (listFilter==='delivered'     && p.delivStatus==='delivered') ||
+      (listFilter==='no-sync'       && !p.synced);
+    return matchSearch && matchFilter;
+  });
+  document.getElementById('totalCount').textContent = f.length+' registros';
+  document.getElementById('fullList').innerHTML = f.length
+    ? f.map(card).join('')
+    : '<div class="empty"><span class="ei">🔍</span><p>Nenhum resultado.</p></div>';
+}
+
+function renderPendDeliv() {
+  var pend = protos.filter(function(p){ return p.delivStatus==='pending'; });
+  var html = '';
+  if (!pend.length) {
+    html = '<div class="empty"><span class="ei">🎉</span><p>Nenhum protocolo pendente de entrega!</p></div>';
+  } else {
+    html = pend.map(function(p){
+      return '<div class="pcard card-pending" onclick="openDetail('+p.id+')">' +
+        '<div class="ptop"><div>' +
+        '<div class="pnum">'+p.num+'</div>' +
+        '<div class="pname">'+p.name+'</div>' +
+        '<div class="pdocn">'+p.docName+'</div>' +
+        '</div>' +
+        '<div class="pbadges"><span class="pb pb-pend">⏳ Pendente</span></div>' +
+        '</div>' +
+        '<div class="pfoot">' +
+        '<span>📅 '+fmtDate(p.datetime)+'</span>' +
+        '<button class="btn-w" onclick="event.stopPropagation();openConfirm('+p.id+')" style="padding:6px 12px;font-size:11px">🚚 Confirmar Entrega</button>' +
+        '</div></div>';
+    }).join('');
+
+    if (queue.length) {
+      html += '<div style="margin-top:14px"><div class="ptitle">⏳ Fila de Sincronização</div>';
+      html += queue.filter(function(i){ return !i._isUpdate; }).map(function(p){
+        return '<div class="qcard"><div><div class="qname">'+p.name+'</div><div class="qtime">⚡ '+fmtDate(p.datetime)+'</div></div><button class="syncbtn" onclick="syncOne('+p.id+')">↑ Sync</button></div>';
+      }).join('');
+      html += '<button class="btn-p" onclick="syncAll()" style="margin-top:6px">⚡ Sincronizar Tudo</button></div>';
+    }
+  }
+  document.getElementById('pendDelivList').innerHTML = html;
+}
+
+function card(p) {
+  var ds = p.delivStatus==='pending';
+  var dc = ds ? 'card-pending' : 'card-delivered';
+  var db = ds ? '<span class="pb pb-pend">⏳ Pendente</span>' : '<span class="pb pb-deliv">✅ Entregue</span>';
+  var eb = p.evidenceType==='signature' ? '<span class="pb pb-sig">✍️</span>' : (p.evidenceType==='photo'?'<span class="pb pb-photo">📷</span>':'');
+  var sb = p.synced ? '<span class="pb pb-sync">☁️</span>' : '<span class="pb pb-nosync">⚠️</span>';
+  return '<div class="pcard '+dc+'" onclick="openDetail('+p.id+')">' +
+    '<div class="ptop"><div>' +
+    '<div class="pnum">'+p.num+'</div>' +
+    '<div class="pname">'+p.name+'</div>' +
+    '<div class="pdocn">'+p.docName+'</div>' +
+    '</div><div class="pbadges">'+db+eb+sb+'</div></div>' +
+    '<div class="pfoot"><span>📅 '+fmtDate(p.datetime)+'</span><span>'+p.type+' · '+p.qty+' vol.</span></div>' +
+    '</div>';
+}
+
+async function syncOne(id) {
+  if (!navigator.onLine){ showToast('Sem conexão','wrn'); return; }
+  if (!cfg.url){ showToast('Configure o Sheets','wrn'); return; }
+  var idx = queue.findIndex(function(x){ return x.id===id; });
+  if (idx<0) return;
+  showSpin('Sincronizando...');
+  try {
+    var p = queue[idx];
+    var imgData = p.evidenceType==='signature'?p.signature:(p.evidenceType==='photo'?p.photo:'');
+    var res = await sendProtoToSheets(p, imgData, p.evidenceType||'');
+    p.synced=true; p.driveUrl=res.url||'';
+    queue.splice(idx,1); protos.unshift(p); save(); saveQueue();
+    hideSpin(); showToast('✅ Sincronizado!'); renderAll(); updateTabBadges();
+  } catch(e) { hideSpin(); showToast('❌ Erro: '+e.message,'err'); }
+}
+
+// ══════════════════════════════════════════
+// DETAIL
+// ══════════════════════════════════════════
+function openDetail(id) {
+  var p = protos.concat(queue.filter(function(x){return !x._isUpdate;})).find(function(x){ return x.id===id; });
+  if (!p) return;
+
+  var isPend = p.delivStatus==='pending';
+  var statusBlock = isPend
+    ? '<div class="deliv-status pending"><div class="deliv-status-title">⏳ Aguardando Entrega</div><div class="deliv-status-sub">Este documento ainda não foi entregue. Registrado em '+fmtDate(p.datetime,true)+'</div></div>'
+    : '<div class="deliv-status delivered"><div class="deliv-status-title" style="color:var(--ok)">✅ Entregue</div><div class="deliv-status-sub">Confirmado em '+(p.delivDatetime?fmtDate(p.delivDatetime,true):'—')+(p.delivObs?' · Obs: '+p.delivObs:'')+'</div></div>';
+
+  var evBlock = '';
+  if (p.evidenceType==='signature' && p.signature)
+    evBlock = '<div class="ptitle" style="margin-top:16px">Assinatura do Destinatário</div><img src="'+p.signature+'" class="sigimg" alt="Assinatura">';
+  else if (p.evidenceType==='photo' && p.photo)
+    evBlock = '<div class="ptitle" style="margin-top:16px">Foto da Entrega</div><img src="'+p.photo+'" class="eimg" alt="Foto">';
+
+  var confirmBtn = isPend
+    ? '<button class="btn-ok" onclick="openConfirm('+p.id+')" style="width:100%;justify-content:center;margin-top:14px;padding:13px">🚚 Confirmar Entrega Agora</button>'
+    : '';
+
+  var driveRow = p.driveUrl
+    ? '<div class="irow"><span class="ik">Google Drive</span><span class="iv"><a href="'+p.driveUrl+'" target="_blank" style="color:var(--a2)">🔗 Ver arquivo</a></span></div>'
+    : '';
+
+  document.getElementById('detailContent').innerHTML =
+    '<div class="dheader">'+
+    '  <div class="dnum">'+p.num+'</div>'+
+    '  <div class="dname">'+p.name+'</div>'+
+    '  <div style="font-size:12px;color:var(--tx2);margin-top:3px">'+p.docName+'</div>'+
+    '</div>'+
+    statusBlock+
+    confirmBtn+
+    '<div style="background:var(--sur);border:1px solid var(--bd);border-radius:var(--r);padding:4px 15px;margin-top:14px">'+
+    '<div class="irow"><span class="ik">CPF / RG</span><span class="iv">'+(p.doc||'—')+'</span></div>'+
+    '<div class="irow"><span class="ik">Categoria</span><span class="iv">'+p.type+'</span></div>'+
+    '<div class="irow"><span class="ik">Volumes</span><span class="iv">'+p.qty+'</span></div>'+
+    '<div class="irow"><span class="ik">Protocolado em</span><span class="iv">'+fmtDate(p.datetime,true)+'</span></div>'+
+    '<div class="irow"><span class="ik">Entregador</span><span class="iv">'+(p.company||'—')+'</span></div>'+
+    '<div class="irow"><span class="ik">Google Sheets</span><span class="iv" style="color:'+(p.synced?'var(--ok)':'var(--wrn)')+'">'+( p.synced?'✅ Sincronizado':'⏳ Pendente')+'</span></div>'+
+    driveRow+
+    (p.obs?'<div class="irow"><span class="ik">Obs. Protocolo</span><span class="iv">'+p.obs+'</span></div>':'')+
+    '</div>'+
+    evBlock+
+    '<button class="btn btn-d" style="width:100%;justify-content:center;margin-top:16px" onclick="delProto('+p.id+')">🗑️ Excluir Protocolo</button>';
+
+  document.getElementById('page-detail').style.display='block';
+  document.getElementById('page-detail').scrollTop=0;
+}
+function closeDetail() { document.getElementById('page-detail').style.display='none'; }
+function delProto(id) {
+  if (!confirm('Excluir este protocolo? Não pode ser desfeito.')) return;
+  protos=protos.filter(function(p){ return p.id!==id; }); save();
+  closeDetail(); renderAll(); updateTabBadges(); showToast('🗑️ Protocolo excluído');
+}
+
+// ══════════════════════════════════════════
+// EXPORT CSV
+// ══════════════════════════════════════════
+function exportCSV() {
+  if (!protos.length){ showToast('Nenhum protocolo','wrn'); return; }
+  var h=['Número','Protocolado','Destinatário','CPF/RG','Documento(s)','Tipo','Vol.','Status Entrega','Data Entrega','Evidência','Sheets','Empresa','Obs.Protocolo','Obs.Entrega'];
+  var rows=protos.map(function(p){
+    var dt=new Date(p.datetime);
+    return[p.num,dt.toLocaleString('pt-BR'),p.name,p.doc||'',p.docName,p.type,p.qty,
+      p.delivStatus==='pending'?'Pendente':'Entregue',
+      p.delivDatetime?new Date(p.delivDatetime).toLocaleString('pt-BR'):'',
+      p.evidenceType==='signature'?'Assinatura':(p.evidenceType==='photo'?'Foto':''),
+      p.synced?'Sim':'Não',p.company||'',p.obs||'',p.delivObs||''
+    ].map(function(v){return'"'+String(v).replace(/"/g,'""')+'"';}).join(',');
+  });
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\uFEFF'+[h.join(',')].concat(rows).join('\n')],{type:'text/csv;charset=utf-8;'}));
+  a.download='protocolos_'+new Date().toLocaleDateString('pt-BR').replace(/\//g,'-')+'.csv';
+  a.click(); showToast('📥 CSV exportado!');
+}
+function clearData() {
+  if (!confirm('Apagar dados locais? Dados no Sheets não são afetados.')) return;
+  protos=[]; queue=[]; localStorage.removeItem('protos'); localStorage.removeItem('queue');
+  renderAll(); updateTabBadges(); showToast('🗑️ Dados locais apagados');
+}
+
+// ══════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════
+function fmtDate(iso,full) {
+  if (!iso) return '—';
+  var d=new Date(iso);
+  if (full) return d.toLocaleString('pt-BR');
+  var t=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  if(d.toDateString()===new Date().toDateString()) return 'Hoje, '+t;
+  if(d.toDateString()===new Date(Date.now()-86400000).toDateString()) return 'Ontem, '+t;
+  return d.toLocaleDateString('pt-BR');
+}
+function showToast(m,t) {
+  var el=document.getElementById('toast');
+  el.textContent=m; el.className='toast show'+(t?' '+t:'');
+  clearTimeout(el._t); el._t=setTimeout(function(){ el.className='toast'; },4200);
+}
+function showSpin(m){ document.getElementById('spinTxt').textContent=m||'Aguarde...'; document.getElementById('spinOv').classList.add('show'); }
+function hideSpin(){ document.getElementById('spinOv').classList.remove('show'); }
+
+init();
+</script>
+</body>
+</html>
